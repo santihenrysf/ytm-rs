@@ -1613,7 +1613,7 @@ pub fn parse_lrc(text: &str, song_ms: i32) -> Vec<Line> {
         }
     }
     if let Some(off) = meta.get("offset") {
-        let off = (off.trim().parse::<f64>().unwrap_or(0.0) * 1000.0) as i32;
+        let off = off.trim().parse::<f64>().unwrap_or(0.0) as i32;
         for a in &mut lines {
             a.start -= off;
             for p in &mut a.parts {
@@ -2495,8 +2495,8 @@ Two");
 
     #[test]
     fn lrc_skips_credits_and_reads_offset() {
-        // The extension reads `offset` in seconds.
-        let l = parse_lrc("[offset:+0.5]\n[00:01.00]作词 : 野田洋次郎\n[00:05.00]Hello\n[00:07.00]World", 10_000);
+        // LRC metadata uses milliseconds; +500 advances these lines by 500 ms.
+        let l = parse_lrc("[offset:+500]\n[00:01.00]作词 : 野田洋次郎\n[00:05.00]Hello\n[00:07.00]World", 10_000);
         assert_eq!(l.len(), 2);
         assert_eq!(l[0].start, 4500);
         assert_eq!(lrc_songwriters("[00:01.00]作词 : 野田洋次郎\n"), vec!["野田洋次郎"]);
@@ -2778,5 +2778,15 @@ Two");
         assert_eq!(bl.sync, Sync::Word);
         assert!(bl.lines.iter().any(|l| l.timed_roman.len() > 3));
         assert_eq!(bl.songwriters, vec!["野田洋次郎"]);
+    }
+}
+
+#[cfg(test)]
+mod tson_offset_tests {
+    #[test]
+    fn lrc_offset_is_milliseconds_including_word_stamps() {
+        let lines = super::parse_lrc("[offset:500]\n[00:01.00]<00:01.00>Word", 5000);
+        assert_eq!(lines[0].start, 500);
+        assert_eq!(lines[0].parts[0].start, 500);
     }
 }
